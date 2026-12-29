@@ -48,7 +48,8 @@ public class MainActivity extends Activity {
             plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
             int l = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), s = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
             level = l < 0 ? -1 : Math.round(l * 100f / s);
-            if (was && !plugged && byCharger && Prefs.autoClose(MainActivity.this)) {
+            // unplugged while the clock was showing: close it, unless a timer is running
+            if (was && !plugged && Prefs.autoClose(MainActivity.this) && !timers) {
                 finishAndRemoveTask();
                 return;
             }
@@ -80,7 +81,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView v, String url) {
                 loaded = true;
                 v.evaluateJavascript("window.__native&&window.__native()", null);
-                if (byCharger) v.evaluateJavascript("window.__view&&window.__view('flip')", null);
+                if (byCharger) v.evaluateJavascript("window.__charged&&window.__charged()", null);
             }
         });
         web.addJavascriptInterface(new Bridge(), "ClockApp");
@@ -101,7 +102,7 @@ public class MainActivity extends Activity {
         setIntent(intent);
         if (intent.getBooleanExtra(EXTRA_CHARGE, false)) {
             byCharger = true;
-            if (loaded) web.evaluateJavascript("window.__view&&window.__view('flip')", null);
+            if (loaded) web.evaluateJavascript("window.__charged&&window.__charged()", null);
         }
     }
 

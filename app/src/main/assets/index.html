@@ -24,12 +24,12 @@ button{cursor:pointer}
 
 <style>
 /* flip clock */
-.flip{display:flex;align-items:center;gap:var(--gap);--h:min(56vh,38vw);--w:calc(var(--h)*.86);--gap:calc(var(--h)*.08)}
-@media (orientation:portrait){.flip{flex-direction:column;--h:min(34vh,62vw);--w:calc(var(--h)*1.18)}}
-.flip.sec{--h:min(48vh,26vw)}
-@media (orientation:portrait){.flip.sec{--h:min(24vh,52vw)}}
-.card{position:relative;width:var(--w);height:var(--h);perspective:calc(var(--h)*4);font-family:var(--font);font-weight:700;font-size:calc(var(--h)*.78);line-height:var(--h);text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.card.s{width:calc(var(--w)*.62);height:calc(var(--h)*.62);font-size:calc(var(--h)*.48);line-height:calc(var(--h)*.62);align-self:flex-end}
+.flip{display:flex;align-items:center;justify-content:center;--gap:2.4vw;--w:calc((100vw - 32px - var(--gap))/2);--h:min(calc(100vh - 64px),calc(var(--w)*1.02));gap:var(--gap)}
+.flip.sec{--w:calc((100vw - 32px - 2*var(--gap))/2.62);--h:min(calc(100vh - 64px),calc(var(--w)*1.02))}
+@media (orientation:portrait){.flip{flex-direction:column;--gap:3vh;--w:calc(100vw - 28px);--h:min(calc((100vh - 96px - var(--gap))/2),calc(var(--w)*.92))}
+.flip.sec{--w:calc(100vw - 28px);--h:min(calc((100vh - 96px - 2*var(--gap))/2.62),calc(var(--w)*.92))}}
+.card{position:relative;width:var(--w);height:var(--h);perspective:calc(var(--h)*4);font-family:var(--font);font-weight:700;font-size:min(calc(var(--h)*.84),calc(var(--w)*.78));line-height:var(--h);text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.card.s{width:calc(var(--w)*.62);height:calc(var(--h)*.62);font-size:min(calc(var(--h)*.52),calc(var(--w)*.48));line-height:calc(var(--h)*.62);align-self:flex-end}
 @media (orientation:portrait){.card.s{align-self:center}}
 .half{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:var(--card);color:var(--ink)}
 .half span{position:absolute;left:0;right:0;height:200%;display:block}
@@ -46,8 +46,8 @@ button{cursor:pointer}
 @keyframes fl{from{transform:rotateX(90deg);filter:brightness(1.4)}to{transform:rotateX(0)}}
 .ampm{position:absolute;left:calc(var(--h)*.06);top:calc(var(--h)*.05);font:700 calc(var(--h)*.08)/1 Inter,sans-serif;z-index:6;color:var(--sub);letter-spacing:.02em}
 .colon{display:none}
-.under{margin-top:calc(var(--h)*.08);display:flex;gap:18px;align-items:center;font-size:clamp(15px,2.4vw,22px);color:var(--sub);font-weight:500}
-@media (orientation:portrait){.under{margin-top:28px}}
+.under{position:absolute;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));display:flex;gap:18px;align-items:center;justify-content:center;font-size:clamp(14px,2.2vmin + 6px,22px);color:var(--sub);font-weight:500;pointer-events:none}
+.view{padding-bottom:max(40px,env(safe-area-inset-bottom))}
 .bat{display:inline-flex;align-items:center;gap:6px;color:var(--acc)}
 .bat[hidden]{display:none}
 </style>
@@ -58,9 +58,9 @@ button{cursor:pointer}
 </section>
 
 <style>
-.analog{width:min(66vh,78vw);aspect-ratio:1;position:relative}
+.analog{width:min(calc(100vh - 56px),94vw);aspect-ratio:1;position:relative}
 .analog svg{width:100%;height:100%;display:block}
-.digital{font-family:var(--font);font-weight:700;font-size:min(34vh,22vw);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;display:flex;align-items:baseline}
+.digital{font-family:var(--font);font-weight:700;font-size:min(70vh,30vw);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;display:flex;align-items:baseline}
 .digital small{font-size:.32em;color:var(--sub);margin-left:.15em}
 .digital .ap{font:700 .16em Inter,sans-serif;color:var(--sub);margin-right:.3em;align-self:flex-start;margin-top:.5em}
 .dcol{animation:blink 1s steps(1) infinite}
@@ -87,7 +87,8 @@ button{cursor:pointer}
 .pre{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;justify-content:center}
 .pre button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #3a3a3c;background:none;font-size:14px;color:var(--sub)}
 .pre button.on{border-color:var(--acc);color:var(--acc)}
-@media (orientation:landscape) and (max-height:500px){.tm-wrap{display:flex;align-items:center;gap:32px}.ring{width:min(70vh,40vw)}}
+.ring{width:min(calc(100vh - 230px),88vw)}
+@media (orientation:landscape){.tm-wrap{display:flex;align-items:center;gap:32px}.ring{width:min(calc(100vh - 60px),46vw)}}
 </style>
 <section class="view" id="v-pomo" hidden aria-label="뽀모도로">
   <div class="tm-wrap">
@@ -123,13 +124,15 @@ body.idle .chrome{opacity:0;pointer-events:none}
 .ib{width:48px;height:48px;border:0;border-radius:50%;background:rgba(44,44,46,.85);display:grid;place-items:center}
 .ib svg{width:24px;height:24px}
 .hint{font-size:13px;color:#8e8e93}
+.gear{position:fixed;z-index:25;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));transition:opacity .3s}
+body.idle .gear{opacity:.35}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2c2c2e;color:#fff;border-radius:12px;padding:10px 16px;z-index:40;font-size:14px;font-weight:700;max-width:calc(100% - 32px)}
 #toast[hidden]{display:none}
 </style>
 <div class="chrome top">
   <span class="hint" id="hint">좌우로 밀어서 시계 바꾸기</span>
-  <button class="ib" id="open-set" type="button" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
 </div>
+<button class="ib gear" id="open-set" type="button" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
 <nav class="chrome bot"><div class="tabs" role="tablist" id="tabs"></div></nav>
 <div id="toast" role="status" hidden></div>
 
@@ -149,6 +152,8 @@ body.idle .chrome{opacity:0;pointer-events:none}
 .chips button{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #3a3a3c;background:#000;font-weight:700;display:flex;align-items:center;gap:8px}
 .chips button[aria-pressed=true]{border-color:var(--acc)}
 .sw{width:18px;height:18px;border-radius:5px;border:1px solid #555}
+.seg.four{grid-template-columns:repeat(4,minmax(0,1fr))}.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg button{font-size:14px;padding:0 4px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #3a3a3c;border-radius:10px;overflow:hidden}
 .seg button{min-height:44px;border:0;background:none;font-weight:700}
 .seg button[aria-pressed=true]{background:#fff;color:#000}
@@ -161,10 +166,13 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
 <div class="back" id="set-back" hidden><div class="sheet" role="dialog" aria-label="설정">
   <h3>설정<button class="ib" type="button" data-close aria-label="닫기" style="background:#2c2c2e">✕</button></h3>
 
-  <div class="sh">충전</div>
-  <label class="tg"><span>충전하면 플립 시계 자동 실행<small>충전기를 꽂으면 화면을 켜고 플립 시계를 전체 화면으로 띄워요</small></span><input type="checkbox" id="o-auto"></label>
-  <label class="tg"><span>충전기를 뽑으면 자동으로 닫기</span><input type="checkbox" id="o-autoClose"></label>
-  <label class="tg"><span>충전 중 화면 켜 두기</span><input type="checkbox" id="o-keep"></label>
+  <div class="sh">충전 동작</div>
+  <p class="note" id="chg-now" style="margin:0 0 8px"></p>
+  <div class="tg" style="display:block;padding:10px 0"><span>충전기를 꽂으면<small style="margin-bottom:8px">화면을 켜고 고른 시계를 전체 화면으로 띄워요</small></span>
+    <div class="seg four" id="chg-on"><button type="button" data-c="off">아무것도 안 함</button><button type="button" data-c="flip">플립</button><button type="button" data-c="analog">아날로그</button><button type="button" data-c="digital">디지털</button></div></div>
+  <div class="tg" style="display:block;padding:10px 0"><span>충전기를 뽑으면<small style="margin-bottom:8px">타이머가 돌고 있을 때는 닫지 않아요</small></span>
+    <div class="seg two" id="chg-off"><button type="button" data-c="close">시계 닫기</button><button type="button" data-c="stay">그대로 두기</button></div></div>
+  <label class="tg"><span>충전 중 화면 켜 두기<small>충전하는 동안 화면이 꺼지지 않아요</small></span><input type="checkbox" id="o-keep"></label>
 
   <div class="sh">시계</div>
   <label class="tg"><span>24시간 표시</span><input type="checkbox" id="o-h24"></label>
@@ -205,7 +213,7 @@ const THEMES=[
   {id:'navy',n:'네이비',bg:'#0A1026',card:'#16204A',card2:'#121B3F',ink:'#F2F4FF',sub:'#7C86B8',acc:'#FFD60A',line:'#0A1026'}];
 const FONTS=[{id:'oswald',n:'오스왈드',f:'Oswald,"Noto Sans KR",sans-serif'},{id:'bebas',n:'베바스',f:'"Bebas Neue",Oswald,sans-serif'},{id:'mono',n:'모노',f:'"Roboto Mono",monospace'},{id:'inter',n:'인터',f:'Inter,"Noto Sans KR",sans-serif'}];
 const VIEWS=[['flip','플립'],['analog','아날로그'],['digital','디지털'],['pomo','뽀모도로'],['timer','타이머']];
-let S={view:'flip',h24:true,sec:false,date:true,theme:'black',font:'oswald',orient:'auto',dim:100,auto:true,autoClose:true,keep:true,float:false,pomoF:25,pomoB:5,timer:300};
+let S={view:'flip',h24:true,sec:false,date:true,theme:'black',font:'oswald',orient:'auto',dim:100,auto:true,chargeView:'flip',autoClose:true,keep:true,float:false,pomoF:25,pomoB:5,timer:300};
 let toastT=0,idleT=0;
 
 function save(){const j=JSON.stringify(S);if(NA){try{NA.save(j)}catch(e){}}try{localStorage.setItem(KEY,j)}catch(e){}}
@@ -318,12 +326,13 @@ $('#t-reset').addEventListener('click',()=>{T={left:S.timer*1000,total:S.timer*1
 $('#t-plus').addEventListener('click',()=>{T.left+=60000;T.total+=60000;if(T.run)T.end+=60000;drawTimer()});
 
 /* ---------- settings ---------- */
-const TG=['auto','autoClose','keep','h24','sec','date','float'];
+const TG=['keep','h24','sec','date','float'];
 function openSet(){
   TG.forEach(k=>{const el=$('#o-'+k);if(el)el.checked=!!S[k]});
   $('#themes').innerHTML=THEMES.map(t=>'<button type="button" data-t="'+t.id+'" aria-pressed="'+(S.theme===t.id)+'"><span class="sw" style="background:'+t.card+';box-shadow:inset 0 0 0 4px '+t.bg+'"></span>'+t.n+'</button>').join('');
   $('#fonts').innerHTML=FONTS.map(f=>'<button type="button" data-f="'+f.id+'" aria-pressed="'+(S.font===f.id)+'" style="font-family:'+f.f.replace(/"/g,"'")+';font-size:18px">12:34 <span style="font-family:Noto Sans KR;font-size:13px">'+f.n+'</span></button>').join('');
   $$('#orient button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.o===S.orient)));
+  chgUI();
   $('#o-dim').value=S.dim;$('#dimv').textContent=S.dim+'%';
   permUI();$('#set-back').hidden=false;wake();
 }
@@ -342,6 +351,16 @@ $('#themes').addEventListener('click',e=>{const b=e.target.closest('[data-t]');i
 $('#fonts').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;S.font=b.dataset.f;save();applyLook();$$('#fonts button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
 $('#orient').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;S.orient=b.dataset.o;save();applyLook();$$('#orient button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
 $('#o-dim').addEventListener('input',e=>{S.dim=+e.target.value;$('#dimv').textContent=S.dim+'%';applyLook();save()});
+function chgUI(){
+  const cv=S.auto?(S.chargeView||'flip'):'off';
+  $$('#chg-on button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===cv)));
+  $$('#chg-off button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===(S.autoClose?'close':'stay'))));
+  $('#chg-now').textContent=battery&&battery.level>=0?(battery.charging?'지금 충전 중 · '+battery.level+'%':'지금 충전 중이 아니에요 · '+battery.level+'%'):'';
+}
+$('#chg-on').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
+  S.auto=c!=='off';if(c!=='off')S.chargeView=c;save();chgUI();
+  if(S.auto&&NA){try{const p=JSON.parse(NA.perms());if(!p.overlay)toast('다른 앱 사용 중에도 뜨게 하려면 아래 ‘다른 앱 위에 표시’를 허용하세요')}catch(x){}}});
+$('#chg-off').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;S.autoClose=b.dataset.c==='close';save();chgUI()});
 const PERMS=[['overlay','다른 앱 위에 표시','앱 사용 중에도 충전 시 바로 시계를 띄우고, 떠 있는 시계를 보여 줘요'],['notif','알림','화면이 꺼져 있을 때 충전 시계를 띄워요'],['full','전체 화면 알림','잠금 화면 위에 시계를 띄워요'],['battery','배터리 최적화 제외','충전 감지가 멈추지 않아요']];
 function permUI(){
   $('#web-note').hidden=!!NA;$('#app-only').hidden=!NA;if(!NA)return;
@@ -351,8 +370,10 @@ function permUI(){
 $('#perms').addEventListener('click',e=>{const b=e.target.closest('[data-perm]');if(b&&NA)try{NA.openPerm(b.dataset.perm)}catch(x){}});
 $('#add-widget').addEventListener('click',()=>{if(NA)try{if(!NA.addWidget())toast('홈 화면을 길게 누르고 위젯 > 플립 시계를 골라 주세요')}catch(e){}});
 window.__native=()=>{try{battery=JSON.parse(NA.battery())}catch(e){}permUI();tick()};
-window.__power=(on,level)=>{battery={charging:!!on,level:level};tick()};
-window.__view=v=>{if(VIEWS.some(x=>x[0]===v))show(v)};
+window.__power=(on,level)=>{const was=battery&&battery.charging;battery={charging:!!on,level:level};if(on&&!was&&S.auto)window.__charged();if(!$('#set-back').hidden)chgUI();tick()};
+window.__charged=()=>window.__view(S.chargeView||'flip');
+window.__busy=()=>!!(P.run||T.run);
+window.__view=v=>{if(!VIEWS.some(x=>x[0]===v))return;if(!$('#set-back').hidden)closeSet();show(v);clearTimeout(idleT);document.body.classList.add('idle')};
 
 /* ---------- start ---------- */
 load();applyLook();buildFlip();buildDial();prePomo();preTimer();
