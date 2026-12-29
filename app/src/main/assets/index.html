@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>플립 시계</title>
+<meta name="claude:search" content="전체 화면 플립 시계 앱. 숫자 카드가 넘어가는 플립 시계와 아날로그, 디지털 시계를 좌우로 밀어 바꾸고, 뽀모도로와 타이머도 쓸 수 있습니다. 테마와 글꼴, 12/24시간, 초와 날짜 표시를 고를 수 있고 충전기를 꽂으면 자동으로 켜지는 탁상시계·침대 옆 시계 스타일의 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Bebas+Neue&family=Roboto+Mono:wght@500;700&family=Inter:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--card:#1c1c1e;--card2:#161618;--ink:#ECECEC;--sub:#8e8e93;--acc:#FF9F0A;--line:#000;--font:Oswald,"Noto Sans KR",sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-user-select:none;user-select:none}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;font-family:"Noto Sans KR",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#stage{position:fixed;inset:0;transition:opacity .4s}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.view[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* flip clock */
+.flip{display:flex;align-items:center;gap:var(--gap);--h:min(56vh,38vw);--w:calc(var(--h)*.86);--gap:calc(var(--h)*.08)}
+@media (orientation:portrait){.flip{flex-direction:column;--h:min(34vh,62vw);--w:calc(var(--h)*1.18)}}
+.flip.sec{--h:min(48vh,26vw)}
+@media (orientation:portrait){.flip.sec{--h:min(24vh,52vw)}}
+.card{position:relative;width:var(--w);height:var(--h);perspective:calc(var(--h)*4);font-family:var(--font);font-weight:700;font-size:calc(var(--h)*.78);line-height:var(--h);text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.card.s{width:calc(var(--w)*.62);height:calc(var(--h)*.62);font-size:calc(var(--h)*.48);line-height:calc(var(--h)*.62);align-self:flex-end}
+@media (orientation:portrait){.card.s{align-self:center}}
+.half{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:var(--card);color:var(--ink)}
+.half span{position:absolute;left:0;right:0;height:200%;display:block}
+.up{top:0;border-radius:calc(var(--h)*.07) calc(var(--h)*.07) 0 0;background:linear-gradient(var(--card2),var(--card))}
+.lo{bottom:0;border-radius:0 0 calc(var(--h)*.07) calc(var(--h)*.07)}
+.lo span{top:-100%}
+.up span{top:0}
+.card::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(2px,calc(var(--h)*.012));margin-top:calc(var(--h)*-.006);background:var(--line);z-index:5}
+.fu{transform-origin:50% 100%;z-index:3;backface-visibility:hidden}
+.fl{transform-origin:50% 0;z-index:3;backface-visibility:hidden;transform:rotateX(90deg)}
+.fu.go{animation:fu .3s ease-in forwards}
+.fl.go{animation:fl .3s .3s ease-out forwards}
+@keyframes fu{to{transform:rotateX(-90deg);filter:brightness(.6)}}
+@keyframes fl{from{transform:rotateX(90deg);filter:brightness(1.4)}to{transform:rotateX(0)}}
+.ampm{position:absolute;left:calc(var(--h)*.06);top:calc(var(--h)*.05);font:700 calc(var(--h)*.08)/1 Inter,sans-serif;z-index:6;color:var(--sub);letter-spacing:.02em}
+.colon{display:none}
+.under{margin-top:calc(var(--h)*.08);display:flex;gap:18px;align-items:center;font-size:clamp(15px,2.4vw,22px);color:var(--sub);font-weight:500}
+@media (orientation:portrait){.under{margin-top:28px}}
+.bat{display:inline-flex;align-items:center;gap:6px;color:var(--acc)}
+.bat[hidden]{display:none}
+</style>
+<div id="stage">
+<section class="view" id="v-flip" aria-label="플립 시계">
+  <div class="flip" id="flip"></div>
+  <div class="under"><span id="f-date"></span><span class="bat" id="f-bat" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span></span></span></div>
+</section>
+
+<style>
+.analog{width:min(66vh,78vw);aspect-ratio:1;position:relative}
+.analog svg{width:100%;height:100%;display:block}
+.digital{font-family:var(--font);font-weight:700;font-size:min(34vh,22vw);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;display:flex;align-items:baseline}
+.digital small{font-size:.32em;color:var(--sub);margin-left:.15em}
+.digital .ap{font:700 .16em Inter,sans-serif;color:var(--sub);margin-right:.3em;align-self:flex-start;margin-top:.5em}
+.dcol{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+</style>
+<section class="view" id="v-analog" hidden aria-label="아날로그 시계">
+  <div class="analog"><svg viewBox="0 0 200 200" id="dial" role="img" aria-label="아날로그 시계"></svg></div>
+  <div class="under"><span id="a-date"></span></div>
+</section>
+<section class="view" id="v-digital" hidden aria-label="디지털 시계">
+  <div class="digital" id="dig"></div>
+  <div class="under"><span id="d-date"></span></div>
+</section>
+
+<style>
+.ring{position:relative;width:min(62vh,72vw);aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.ring .t{font-family:var(--font);font-weight:700;font-size:min(14vh,16vw);line-height:1;font-variant-numeric:tabular-nums}
+.ring .l{font-size:clamp(15px,2.4vh,20px);color:var(--sub);font-weight:700}
+.ctl{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap;justify-content:center}
+.ctl button{min-height:52px;min-width:96px;padding:0 20px;border-radius:26px;border:1px solid #3a3a3c;background:#1c1c1e;font-weight:700;font-size:16px}
+.ctl button.pri{background:var(--acc);border-color:var(--acc);color:#000}
+.pre{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;justify-content:center}
+.pre button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #3a3a3c;background:none;font-size:14px;color:var(--sub)}
+.pre button.on{border-color:var(--acc);color:var(--acc)}
+@media (orientation:landscape) and (max-height:500px){.tm-wrap{display:flex;align-items:center;gap:32px}.ring{width:min(70vh,40vw)}}
+</style>
+<section class="view" id="v-pomo" hidden aria-label="뽀모도로">
+  <div class="tm-wrap">
+    <div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#2c2c2e" stroke-width="4"/><circle id="p-arc" cx="50" cy="50" r="46" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="0"/></svg>
+      <div class="mid"><div class="l" id="p-lab">집중</div><div class="t" id="p-t">25:00</div><div class="l" id="p-cnt">오늘 0회 완료</div></div></div>
+    <div>
+      <div class="ctl"><button type="button" class="pri" id="p-go">시작</button><button type="button" id="p-reset">처음으로</button><button type="button" id="p-skip">건너뛰기</button></div>
+      <div class="pre" id="p-pre"></div>
+    </div>
+  </div>
+</section>
+<section class="view" id="v-timer" hidden aria-label="타이머">
+  <div class="tm-wrap">
+    <div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#2c2c2e" stroke-width="4"/><circle id="t-arc" cx="50" cy="50" r="46" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="0"/></svg>
+      <div class="mid"><div class="l">타이머</div><div class="t" id="t-t">05:00</div><div class="l" id="t-end">&nbsp;</div></div></div>
+    <div>
+      <div class="ctl"><button type="button" class="pri" id="t-go">시작</button><button type="button" id="t-reset">처음으로</button><button type="button" id="t-plus">+1분</button></div>
+      <div class="pre" id="t-pre"></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<style>
+/* chrome that fades out */
+.chrome{position:fixed;left:0;right:0;z-index:20;display:flex;align-items:center;transition:opacity .3s;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))}
+.chrome.top{top:0;justify-content:space-between}
+.chrome.bot{bottom:0;justify-content:center;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+body.idle .chrome{opacity:0;pointer-events:none}
+.tabs{display:flex;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none;background:rgba(44,44,46,.85);border-radius:24px;padding:4px}
+.tabs button{flex:none;white-space:nowrap;border:0;background:none;color:#8e8e93;min-height:40px;padding:0 12px;border-radius:20px;font-size:14px;font-weight:700}
+.tabs button[aria-selected=true]{background:#fff;color:#000}
+.ib{width:48px;height:48px;border:0;border-radius:50%;background:rgba(44,44,46,.85);display:grid;place-items:center}
+.ib svg{width:24px;height:24px}
+.hint{font-size:13px;color:#8e8e93}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2c2c2e;color:#fff;border-radius:12px;padding:10px 16px;z-index:40;font-size:14px;font-weight:700;max-width:calc(100% - 32px)}
+#toast[hidden]{display:none}
+</style>
+<div class="chrome top">
+  <span class="hint" id="hint">좌우로 밀어서 시계 바꾸기</span>
+  <button class="ib" id="open-set" type="button" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+</div>
+<nav class="chrome bot"><div class="tabs" role="tablist" id="tabs"></div></nav>
+<div id="toast" role="status" hidden></div>
+
+<style>
+.back{position:fixed;inset:0;background:#0009;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.back[hidden]{display:none}
+.sheet{background:#1c1c1e;color:#ECECEC;--sub:#8e8e93;--acc:#FF9F0A;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:8px 18px 28px;-webkit-user-select:auto;user-select:auto}
+.sheet h3{font-size:20px;font-weight:900;margin:10px 0 6px;display:flex;justify-content:space-between;align-items:center}
+.sh{font-size:13px;font-weight:700;color:var(--sub);margin:20px 0 8px}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;border-bottom:1px solid #2c2c2e}
+.tg small{display:block;color:var(--sub);font-size:13px}
+.tg input[type=checkbox]{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:16px;background:#3a3a3c;position:relative;flex:none;cursor:pointer;transition:background .2s}
+.tg input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+.tg input[type=checkbox]:checked{background:#30D158}
+.tg input[type=checkbox]:checked::after{transform:translateX(20px)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #3a3a3c;background:#000;font-weight:700;display:flex;align-items:center;gap:8px}
+.chips button[aria-pressed=true]{border-color:var(--acc)}
+.sw{width:18px;height:18px;border-radius:5px;border:1px solid #555}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #3a3a3c;border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;border:0;background:none;font-weight:700}
+.seg button[aria-pressed=true]{background:#fff;color:#000}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
+.perm{flex:none;min-height:38px;border-radius:19px;padding:0 14px;font-weight:700;font-size:14px;border:0;background:var(--acc);color:#000}
+.perm.ok{background:#2c2c2e;color:var(--sub)}
+.btn{width:100%;min-height:50px;border-radius:12px;border:0;background:#2c2c2e;font-weight:700;margin-top:10px}
+.note{font-size:13px;color:var(--sub);margin:10px 0 0;line-height:1.5}
+</style>
+<div class="back" id="set-back" hidden><div class="sheet" role="dialog" aria-label="설정">
+  <h3>설정<button class="ib" type="button" data-close aria-label="닫기" style="background:#2c2c2e">✕</button></h3>
+
+  <div class="sh">충전</div>
+  <label class="tg"><span>충전하면 플립 시계 자동 실행<small>충전기를 꽂으면 화면을 켜고 플립 시계를 전체 화면으로 띄워요</small></span><input type="checkbox" id="o-auto"></label>
+  <label class="tg"><span>충전기를 뽑으면 자동으로 닫기</span><input type="checkbox" id="o-autoClose"></label>
+  <label class="tg"><span>충전 중 화면 켜 두기</span><input type="checkbox" id="o-keep"></label>
+
+  <div class="sh">시계</div>
+  <label class="tg"><span>24시간 표시</span><input type="checkbox" id="o-h24"></label>
+  <label class="tg"><span>초 표시</span><input type="checkbox" id="o-sec"></label>
+  <label class="tg"><span>날짜 표시</span><input type="checkbox" id="o-date"></label>
+
+  <div class="sh">테마</div>
+  <div class="chips" id="themes"></div>
+  <div class="sh">글꼴</div>
+  <div class="chips" id="fonts"></div>
+  <div class="sh">화면 방향</div>
+  <div class="seg" id="orient"><button type="button" data-o="auto">자동</button><button type="button" data-o="land">가로</button><button type="button" data-o="port">세로</button></div>
+  <div class="sh">밝기 <span id="dimv"></span></div>
+  <input type="range" id="o-dim" min="20" max="100" step="5" aria-label="시계 밝기">
+
+  <div id="app-only" hidden>
+    <div class="sh">추가 기능</div>
+    <label class="tg"><span>떠 있는 시계<small>다른 앱 위에 작은 시계를 띄워요</small></span><input type="checkbox" id="o-float"></label>
+    <button type="button" class="btn" id="add-widget">홈 화면에 플립 시계 위젯 추가</button>
+    <div class="sh">권한</div>
+    <div id="perms"></div>
+    <p class="note">‘다른 앱 위에 표시’를 허용해야 다른 앱을 쓰는 중에 충전기를 꽂아도 바로 시계가 떠요. 허용하지 않으면 화면이 꺼졌거나 잠겼을 때만 자동으로 떠요.</p>
+  </div>
+  <p class="note" id="web-note">미리보기에서는 충전 자동 실행, 위젯, 떠 있는 시계가 동작하지 않아요. 앱에서 사용해 주세요.</p>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],pad=n=>String(n).padStart(2,'0');
+const NA=window.ClockApp||null;
+const KEY='flipclock.v1';
+const THEMES=[
+  {id:'black',n:'블랙',bg:'#000',card:'#1c1c1e',card2:'#161618',ink:'#ECECEC',sub:'#8e8e93',acc:'#FF9F0A',line:'#000'},
+  {id:'white',n:'화이트',bg:'#E9E9EB',card:'#FFFFFF',card2:'#F4F4F6',ink:'#1C1C1E',sub:'#6E6E73',acc:'#0A84FF',line:'#D6D6DA'},
+  {id:'wood',n:'우드',bg:'#2B1E16',card:'#F2E8D8',card2:'#E8DCC8',ink:'#3B2A1E',sub:'#C8B49A',acc:'#E9A15B',line:'#2B1E16'},
+  {id:'red',n:'레드',bg:'#0B0B0B',card:'#141414',card2:'#101010',ink:'#FF453A',sub:'#7A2A26',acc:'#FF453A',line:'#0B0B0B'},
+  {id:'mint',n:'민트',bg:'#0C1F1C',card:'#12302B',card2:'#0F2925',ink:'#7DF2D4',sub:'#4E8C80',acc:'#7DF2D4',line:'#0C1F1C'},
+  {id:'navy',n:'네이비',bg:'#0A1026',card:'#16204A',card2:'#121B3F',ink:'#F2F4FF',sub:'#7C86B8',acc:'#FFD60A',line:'#0A1026'}];
+const FONTS=[{id:'oswald',n:'오스왈드',f:'Oswald,"Noto Sans KR",sans-serif'},{id:'bebas',n:'베바스',f:'"Bebas Neue",Oswald,sans-serif'},{id:'mono',n:'모노',f:'"Roboto Mono",monospace'},{id:'inter',n:'인터',f:'Inter,"Noto Sans KR",sans-serif'}];
+const VIEWS=[['flip','플립'],['analog','아날로그'],['digital','디지털'],['pomo','뽀모도로'],['timer','타이머']];
+let S={view:'flip',h24:true,sec:false,date:true,theme:'black',font:'oswald',orient:'auto',dim:100,auto:true,autoClose:true,keep:true,float:false,pomoF:25,pomoB:5,timer:300};
+let toastT=0,idleT=0;
+
+function save(){const j=JSON.stringify(S);if(NA){try{NA.save(j)}catch(e){}}try{localStorage.setItem(KEY,j)}catch(e){}}
+function load(){let o=null;if(NA){try{const s=NA.getState();o=s?JSON.parse(s):null}catch(e){}}if(!o){try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}}if(o)Object.assign(S,o)}
+function toast(m){$('#toast').textContent=m;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,2500)}
+
+/* ---------- theme ---------- */
+function applyLook(){
+  const t=THEMES.find(x=>x.id===S.theme)||THEMES[0],f=FONTS.find(x=>x.id===S.font)||FONTS[0],r=document.documentElement.style;
+  for(const k of['bg','card','card2','ink','sub','acc','line'])r.setProperty('--'+k,t[k]);
+  r.setProperty('--font',f.f);
+  $('#stage').style.opacity=S.dim/100;
+  if(NA){try{NA.setOrientation(S.orient);NA.setBg(t.bg)}catch(e){}}
+}
+
+/* ---------- flip clock ---------- */
+const cards={};
+function buildFlip(){
+  const keys=['h','m'].concat(S.sec?['s']:[]);
+  $('#flip').className='flip'+(S.sec?' sec':'');
+  $('#flip').innerHTML=keys.map(k=>'<div class="card'+(k==='s'?' s':'')+'" id="c-'+k+'">'+(k==='h'?'<span class="ampm" id="ampm"></span>':'')+'<div class="half up"><span></span></div><div class="half lo"><span></span></div><div class="half up fu"><span></span></div><div class="half lo fl"><span></span></div></div>').join('');
+  for(const k in cards)delete cards[k];
+  keys.forEach(k=>cards[k]={el:$('#c-'+k),v:null});
+}
+function setCard(k,v){
+  const c=cards[k];if(!c||c.v===v)return;
+  const el=c.el,[up,lo,fu,fl]=el.querySelectorAll('.half'),old=c.v;c.v=v;
+  if(old===null||matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden){up.firstChild.textContent=v;lo.firstChild.textContent=v;fu.style.visibility=fl.style.visibility='hidden';return}
+  up.firstChild.textContent=v;lo.firstChild.textContent=old;fu.firstChild.textContent=old;fl.firstChild.textContent=v;
+  fu.style.visibility=fl.style.visibility='visible';
+  fu.classList.remove('go');fl.classList.remove('go');void el.offsetWidth;fu.classList.add('go');fl.classList.add('go');
+  clearTimeout(c.t);c.t=setTimeout(()=>{lo.firstChild.textContent=v;fu.style.visibility=fl.style.visibility='hidden';fu.classList.remove('go');fl.classList.remove('go')},640);
+}
+const WD=['일','월','화','수','목','금','토'];
+const dateTxt=d=>(d.getMonth()+1)+'월 '+d.getDate()+'일 '+WD[d.getDay()]+'요일';
+function hParts(d){let h=d.getHours(),ap='';if(!S.h24){ap=h<12?'오전':'오후';h=h%12||12}return{h:pad(h),ap}}
+
+/* ---------- analog ---------- */
+function buildDial(){
+  let g='<circle cx="100" cy="100" r="96" fill="var(--card)"/>';
+  for(let i=0;i<60;i++){const a=i*6*Math.PI/180,big=i%5===0,r1=big?80:86,r2=90;g+='<line x1="'+(100+r1*Math.sin(a)).toFixed(2)+'" y1="'+(100-r1*Math.cos(a)).toFixed(2)+'" x2="'+(100+r2*Math.sin(a)).toFixed(2)+'" y2="'+(100-r2*Math.cos(a)).toFixed(2)+'" stroke="'+(big?'var(--ink)':'var(--sub)')+'" stroke-width="'+(big?3:1)+'" stroke-linecap="round"/>'}
+  for(let i=1;i<=12;i++){const a=i*30*Math.PI/180;g+='<text x="'+(100+68*Math.sin(a)).toFixed(2)+'" y="'+(100-68*Math.cos(a)+5.5).toFixed(2)+'" fill="var(--ink)" font-size="15" font-weight="700" text-anchor="middle" style="font-family:var(--font)">'+i+'</text>'}
+  g+='<line id="hh" x1="100" y1="108" x2="100" y2="52" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/><line id="mh" x1="100" y1="112" x2="100" y2="28" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><line id="sh" x1="100" y1="118" x2="100" y2="22" stroke="var(--acc)" stroke-width="1.6" stroke-linecap="round"/><circle cx="100" cy="100" r="5" fill="var(--acc)"/>';
+  $('#dial').innerHTML=g;
+}
+
+/* ---------- tick ---------- */
+let battery=null;
+function tick(){
+  const d=new Date(),{h,ap}=hParts(d);
+  if(S.view==='flip'){setCard('h',h);setCard('m',pad(d.getMinutes()));if(S.sec)setCard('s',pad(d.getSeconds()));const a=$('#ampm');if(a)a.textContent=ap;$('#f-date').textContent=S.date?dateTxt(d):''}
+  if(S.view==='analog'){const s=d.getSeconds()+d.getMilliseconds()/1000,m=d.getMinutes()+s/60,hh=(d.getHours()%12)+m/60;
+    $('#hh').setAttribute('transform','rotate('+(hh*30)+' 100 100)');$('#mh').setAttribute('transform','rotate('+(m*6)+' 100 100)');$('#sh').setAttribute('transform','rotate('+(Math.floor(s)*6)+' 100 100)');$('#sh').style.display=S.sec?'':'none';$('#a-date').textContent=S.date?dateTxt(d):''}
+  if(S.view==='digital'){$('#dig').innerHTML=(ap?'<span class="ap">'+ap+'</span>':'')+h+'<span class="dcol">:</span>'+pad(d.getMinutes())+(S.sec?'<small>'+pad(d.getSeconds())+'</small>':'');$('#d-date').textContent=S.date?dateTxt(d):''}
+  if(NA&&d.getSeconds()%10===0){try{battery=JSON.parse(NA.battery())}catch(e){}}
+  const b=$('#f-bat');b.hidden=!(battery&&battery.charging);if(battery)b.lastChild.textContent=battery.level+'%';
+  tickTimers();
+}
+
+/* ---------- views ---------- */
+function show(v){
+  S.view=v;save();
+  VIEWS.forEach(([id])=>$('#v-'+id).hidden=id!==v);
+  $$('#tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===v)));
+  for(const k in cards)cards[k].v=null;
+  tick();
+}
+$('#tabs').innerHTML=VIEWS.map(([id,n])=>'<button type="button" role="tab" data-v="'+id+'">'+n+'</button>').join('');
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)show(b.dataset.v)});
+let sx=0,sy=0,st=0;
+addEventListener('touchstart',e=>{if(e.target.closest('.back,.ctl,.pre,.chrome'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()},{passive:true});
+addEventListener('touchend',e=>{if(!st)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;st=0;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){const i=VIEWS.findIndex(x=>x[0]===S.view);show(VIEWS[(i+(dx<0?1:VIEWS.length-1))%VIEWS.length][0])}
+  else if(dy<-80&&Math.abs(dy)>Math.abs(dx))openSet()},{passive:true});
+addEventListener('keydown',e=>{if($('#set-back').hidden){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const i=VIEWS.findIndex(x=>x[0]===S.view);show(VIEWS[(i+(e.key==='ArrowRight'?1:VIEWS.length-1))%VIEWS.length][0])}}else if(e.key==='Escape')closeSet()});
+
+/* idle: hide controls after 4 s */
+function wake(){document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if($('#set-back').hidden)document.body.classList.add('idle')},4000)}
+['pointerdown','keydown'].forEach(x=>addEventListener(x,wake,true));
+
+/* ---------- timers ---------- */
+let ac=null;
+function beep(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;for(let i=0;i<6;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=i%2?1320:880;g.gain.setValueAtTime(.0001,t+i*.25);g.gain.exponentialRampToValueAtTime(.3,t+i*.25+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.25+.22);o.connect(g).connect(ac.destination);o.start(t+i*.25);o.stop(t+i*.25+.24)}}catch(e){}
+  try{if(NA)NA.vibrate();else navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return pad(Math.floor(s/60))+':'+pad(s%60)};
+const C=289;
+let P={phase:'F',left:S.pomoF*60000,end:0,run:false,done:0};
+let T={left:S.timer*1000,total:S.timer*1000,end:0,run:false};
+function pomoLen(){return(P.phase==='F'?S.pomoF:S.pomoB)*60000}
+function drawPomo(){const len=pomoLen();$('#p-t').textContent=mmss(P.left);$('#p-lab').textContent=P.phase==='F'?'집중':'휴식';$('#p-arc').style.stroke=P.phase==='F'?'var(--acc)':'#30D158';$('#p-arc').setAttribute('stroke-dashoffset',String(C*(1-P.left/len)));$('#p-go').textContent=P.run?'일시정지':'시작';$('#p-cnt').textContent='오늘 '+P.done+'회 완료'}
+function drawTimer(){$('#t-t').textContent=mmss(T.left);$('#t-arc').setAttribute('stroke-dashoffset',String(C*(1-T.left/Math.max(1,T.total))));$('#t-go').textContent=T.run?'일시정지':'시작';const e=new Date(Date.now()+T.left);$('#t-end').textContent=T.run?pad(e.getHours())+':'+pad(e.getMinutes())+'에 끝나요':'\u00a0'}
+function tickTimers(){
+  const now=Date.now();
+  if(P.run){P.left=P.end-now;if(P.left<=0){beep();if(P.phase==='F')P.done++;P.phase=P.phase==='F'?'B':'F';P.left=pomoLen();P.end=now+P.left;toast(P.phase==='B'?'집중 끝! '+S.pomoB+'분 쉬어요':'휴식 끝! 다시 집중해요')}}
+  if(T.run){T.left=T.end-now;if(T.left<=0){T.run=false;T.left=0;beep();toast('타이머가 끝났어요')}}
+  if(S.view==='pomo')drawPomo();if(S.view==='timer')drawTimer();
+  if(NA){try{NA.keepAwake(!!(P.run||T.run))}catch(e){}}
+}
+$('#p-go').addEventListener('click',()=>{P.run=!P.run;if(P.run)P.end=Date.now()+P.left;drawPomo()});
+$('#p-reset').addEventListener('click',()=>{P.run=false;P.phase='F';P.left=pomoLen();drawPomo()});
+$('#p-skip').addEventListener('click',()=>{P.phase=P.phase==='F'?'B':'F';P.left=pomoLen();if(P.run)P.end=Date.now()+P.left;drawPomo()});
+const PP=[[25,5],[50,10],[15,3]];
+function prePomo(){$('#p-pre').innerHTML=PP.map(([f,b])=>'<button type="button" data-f="'+f+'" data-b="'+b+'" class="'+(S.pomoF===f&&S.pomoB===b?'on':'')+'">'+f+'분 집중 · '+b+'분 휴식</button>').join('')}
+$('#p-pre').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;S.pomoF=+b.dataset.f;S.pomoB=+b.dataset.b;save();P.run=false;P.phase='F';P.left=pomoLen();prePomo();drawPomo()});
+const TP=[1,3,5,10,15,30,60];
+function preTimer(){$('#t-pre').innerHTML=TP.map(m=>'<button type="button" data-m="'+m+'" class="'+(S.timer===m*60?'on':'')+'">'+(m<60?m+'분':'1시간')+'</button>').join('')}
+$('#t-pre').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;S.timer=+b.dataset.m*60;save();T={left:S.timer*1000,total:S.timer*1000,end:0,run:false};preTimer();drawTimer()});
+$('#t-go').addEventListener('click',()=>{if(T.left<=0){T.left=T.total=S.timer*1000}T.run=!T.run;if(T.run)T.end=Date.now()+T.left;drawTimer()});
+$('#t-reset').addEventListener('click',()=>{T={left:S.timer*1000,total:S.timer*1000,end:0,run:false};drawTimer()});
+$('#t-plus').addEventListener('click',()=>{T.left+=60000;T.total+=60000;if(T.run)T.end+=60000;drawTimer()});
+
+/* ---------- settings ---------- */
+const TG=['auto','autoClose','keep','h24','sec','date','float'];
+function openSet(){
+  TG.forEach(k=>{const el=$('#o-'+k);if(el)el.checked=!!S[k]});
+  $('#themes').innerHTML=THEMES.map(t=>'<button type="button" data-t="'+t.id+'" aria-pressed="'+(S.theme===t.id)+'"><span class="sw" style="background:'+t.card+';box-shadow:inset 0 0 0 4px '+t.bg+'"></span>'+t.n+'</button>').join('');
+  $('#fonts').innerHTML=FONTS.map(f=>'<button type="button" data-f="'+f.id+'" aria-pressed="'+(S.font===f.id)+'" style="font-family:'+f.f.replace(/"/g,"'")+';font-size:18px">12:34 <span style="font-family:Noto Sans KR;font-size:13px">'+f.n+'</span></button>').join('');
+  $$('#orient button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.o===S.orient)));
+  $('#o-dim').value=S.dim;$('#dimv').textContent=S.dim+'%';
+  permUI();$('#set-back').hidden=false;wake();
+}
+function closeSet(){$('#set-back').hidden=true;wake()}
+window.__back=()=>{if(!$('#set-back').hidden){closeSet();return true}return false};
+$('#open-set').addEventListener('click',openSet);
+$('[data-close]').addEventListener('click',closeSet);
+$('#set-back').addEventListener('click',e=>{if(e.target===e.currentTarget)closeSet()});
+TG.forEach(k=>{const el=$('#o-'+k);if(el)el.addEventListener('change',()=>{S[k]=el.checked;save();
+  if(k==='sec'){buildFlip();tick()}
+  if(k==='h24'||k==='date')tick();
+  if(k==='float'&&NA){try{if(!NA.floating(S.float)){S.float=false;el.checked=false;save();toast('‘다른 앱 위에 표시’ 권한을 먼저 허용해 주세요')}}catch(e){}}
+  if(k==='auto'&&S.auto&&NA){try{const p=JSON.parse(NA.perms());if(!p.overlay)toast('다른 앱 사용 중에도 뜨게 하려면 ‘다른 앱 위에 표시’를 허용하세요')}catch(e){}}
+})});
+$('#themes').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.theme=b.dataset.t;save();applyLook();buildDial();$$('#themes button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+$('#fonts').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;S.font=b.dataset.f;save();applyLook();$$('#fonts button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+$('#orient').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;S.orient=b.dataset.o;save();applyLook();$$('#orient button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+$('#o-dim').addEventListener('input',e=>{S.dim=+e.target.value;$('#dimv').textContent=S.dim+'%';applyLook();save()});
+const PERMS=[['overlay','다른 앱 위에 표시','앱 사용 중에도 충전 시 바로 시계를 띄우고, 떠 있는 시계를 보여 줘요'],['notif','알림','화면이 꺼져 있을 때 충전 시계를 띄워요'],['full','전체 화면 알림','잠금 화면 위에 시계를 띄워요'],['battery','배터리 최적화 제외','충전 감지가 멈추지 않아요']];
+function permUI(){
+  $('#web-note').hidden=!!NA;$('#app-only').hidden=!NA;if(!NA)return;
+  let p={};try{p=JSON.parse(NA.perms())}catch(e){}
+  $('#perms').innerHTML=PERMS.map(([k,n,d])=>'<div class="tg"><span>'+n+'<small>'+d+'</small></span><button type="button" class="perm'+(p[k]?' ok':'')+'" data-perm="'+k+'">'+(p[k]?'허용됨':'허용하기')+'</button></div>').join('');
+}
+$('#perms').addEventListener('click',e=>{const b=e.target.closest('[data-perm]');if(b&&NA)try{NA.openPerm(b.dataset.perm)}catch(x){}});
+$('#add-widget').addEventListener('click',()=>{if(NA)try{if(!NA.addWidget())toast('홈 화면을 길게 누르고 위젯 > 플립 시계를 골라 주세요')}catch(e){}});
+window.__native=()=>{try{battery=JSON.parse(NA.battery())}catch(e){}permUI();tick()};
+window.__power=(on,level)=>{battery={charging:!!on,level:level};tick()};
+window.__view=v=>{if(VIEWS.some(x=>x[0]===v))show(v)};
+
+/* ---------- start ---------- */
+load();applyLook();buildFlip();buildDial();prePomo();preTimer();
+P.left=pomoLen();T={left:S.timer*1000,total:S.timer*1000,end:0,run:false};
+show(S.view);wake();
+if(NA){try{battery=JSON.parse(NA.battery())}catch(e){}}
+(function loop(){tick();setTimeout(loop,1000-(Date.now()%1000)+5)})();
+}
+</script>
+</body>
+</html>

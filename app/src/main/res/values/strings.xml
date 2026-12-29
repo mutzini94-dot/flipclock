@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">플립 시계</string>
+    <string name="widget_name">플립 시계</string>
+    <string name="widget_desc">넘김 카드 모양의 시계와 날짜</string>
+</resources>
