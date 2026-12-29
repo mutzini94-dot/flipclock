@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private boolean byCharger, plugged, timers, loaded;
     private int level = -1;
+    private String orient = "charge";
 
     private final BroadcastReceiver battery = new BroadcastReceiver() {
         @Override
@@ -54,6 +55,7 @@ public class MainActivity extends Activity {
                 return;
             }
             updateKeep();
+            applyOrientation(orient);
             if (loaded) web.evaluateJavascript("window.__power&&window.__power(" + plugged + "," + level + ")", null);
         }
     };
@@ -87,7 +89,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "ClockApp");
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
-        applyOrientation(Prefs.state(this).optString("orient", "auto"));
+        applyOrientation(Prefs.state(this).optString("orient", "charge"));
 
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -165,9 +167,14 @@ public class MainActivity extends Activity {
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
+    /** "charge": landscape while charging, portrait otherwise. */
     private void applyOrientation(String o) {
+        orient = o == null ? "charge" : o;
+        if ("charge".equals(orient)) {
+            o = plugged || ChargeService.charging(this) ? "land" : "port";
+        }
         int v = "land".equals(o) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                : "port".equals(o) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                : "port".equals(o) ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
                 : ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
         if (getRequestedOrientation() != v) setRequestedOrientation(v);
     }

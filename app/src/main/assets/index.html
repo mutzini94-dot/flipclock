@@ -186,7 +186,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
   <div class="sh">글꼴</div>
   <div class="chips" id="fonts"></div>
   <div class="sh">화면 방향</div>
-  <div class="seg" id="orient"><button type="button" data-o="auto">자동</button><button type="button" data-o="land">가로</button><button type="button" data-o="port">세로</button></div>
+  <div class="seg four" id="orient"><button type="button" data-o="charge">충전 시 가로</button><button type="button" data-o="auto">자동</button><button type="button" data-o="land">가로</button><button type="button" data-o="port">세로</button></div>
+  <p class="note">충전 시 가로: 충전 중에는 가로, 충전하지 않을 때는 세로로 고정해요.</p>
   <div class="sh">밝기 <span id="dimv"></span></div>
   <input type="range" id="o-dim" min="20" max="100" step="5" aria-label="시계 밝기">
 
@@ -215,11 +216,11 @@ const THEMES=[
   {id:'navy',n:'네이비',bg:'#0A1026',card:'#16204A',card2:'#121B3F',ink:'#F2F4FF',sub:'#7C86B8',acc:'#FFD60A',line:'#0A1026'}];
 const FONTS=[{id:'oswald',n:'오스왈드',f:'Oswald,"Noto Sans KR",sans-serif'},{id:'bebas',n:'베바스',f:'"Bebas Neue",Oswald,sans-serif'},{id:'mono',n:'모노',f:'"Roboto Mono",monospace'},{id:'inter',n:'인터',f:'Inter,"Noto Sans KR",sans-serif'}];
 const VIEWS=[['flip','플립'],['analog','아날로그'],['digital','디지털'],['pomo','뽀모도로'],['timer','타이머']];
-let S={view:'flip',h24:true,sec:false,date:true,theme:'black',font:'oswald',orient:'auto',dim:100,anim:true,auto:true,chargeView:'flip',autoClose:true,keep:true,float:false,pomoF:25,pomoB:5,timer:300};
+let S={view:'flip',h24:true,sec:false,date:true,theme:'black',font:'oswald',orient:'charge',dim:100,anim:true,auto:true,chargeView:'flip',autoClose:true,keep:true,float:false,pomoF:25,pomoB:5,timer:300};
 let toastT=0,idleT=0;
 
 function save(){const j=JSON.stringify(S);if(NA){try{NA.save(j)}catch(e){}}try{localStorage.setItem(KEY,j)}catch(e){}}
-function load(){let o=null;if(NA){try{const s=NA.getState();o=s?JSON.parse(s):null}catch(e){}}if(!o){try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}}if(o)Object.assign(S,o)}
+function load(){let o=null;S._o2=true;if(NA){try{const s=NA.getState();o=s?JSON.parse(s):null}catch(e){}}if(!o){try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}}if(o){Object.assign(S,o);if(!o._o2){S.orient='charge';S._o2=true}}}
 function toast(m){$('#toast').textContent=m;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,2500)}
 
 /* ---------- theme ---------- */
