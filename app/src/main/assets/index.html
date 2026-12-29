@@ -17,7 +17,6 @@ button{cursor:pointer}
 #stage{position:fixed;inset:0;transition:opacity .4s}
 .view{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .view[hidden]{display:none}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -178,6 +177,9 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
   <label class="tg"><span>24시간 표시</span><input type="checkbox" id="o-h24"></label>
   <label class="tg"><span>초 표시</span><input type="checkbox" id="o-sec"></label>
   <label class="tg"><span>날짜 표시</span><input type="checkbox" id="o-date"></label>
+  <label class="tg"><span>넘김 애니메이션<small>분은 10초 전, 시는 1분 전부터 윗장이 서서히 들리다 넘어가요</small></span><input type="checkbox" id="o-anim"></label>
+  <button type="button" class="btn" id="demo">넘김 효과 미리 보기 (5초)</button>
+  <p class="note" id="rm-note"></p>
 
   <div class="sh">테마</div>
   <div class="chips" id="themes"></div>
@@ -213,7 +215,7 @@ const THEMES=[
   {id:'navy',n:'네이비',bg:'#0A1026',card:'#16204A',card2:'#121B3F',ink:'#F2F4FF',sub:'#7C86B8',acc:'#FFD60A',line:'#0A1026'}];
 const FONTS=[{id:'oswald',n:'오스왈드',f:'Oswald,"Noto Sans KR",sans-serif'},{id:'bebas',n:'베바스',f:'"Bebas Neue",Oswald,sans-serif'},{id:'mono',n:'모노',f:'"Roboto Mono",monospace'},{id:'inter',n:'인터',f:'Inter,"Noto Sans KR",sans-serif'}];
 const VIEWS=[['flip','플립'],['analog','아날로그'],['digital','디지털'],['pomo','뽀모도로'],['timer','타이머']];
-let S={view:'flip',h24:true,sec:false,date:true,theme:'black',font:'oswald',orient:'auto',dim:100,auto:true,chargeView:'flip',autoClose:true,keep:true,float:false,pomoF:25,pomoB:5,timer:300};
+let S={view:'flip',h24:true,sec:false,date:true,theme:'black',font:'oswald',orient:'auto',dim:100,anim:true,auto:true,chargeView:'flip',autoClose:true,keep:true,float:false,pomoF:25,pomoB:5,timer:300};
 let toastT=0,idleT=0;
 
 function save(){const j=JSON.stringify(S);if(NA){try{NA.save(j)}catch(e){}}try{localStorage.setItem(KEY,j)}catch(e){}}
@@ -240,7 +242,7 @@ function buildFlip(){
 }
 function parts(c){return c.el.querySelectorAll('.half')}
 function resetFlaps(c){const[,,fu,fl]=parts(c);fu.style.transition=fu.style.transform=fu.style.filter='';fl.style.animationDelay='';fu.style.visibility=fl.style.visibility='hidden';fu.classList.remove('go');fl.classList.remove('go');c.pv=null}
-const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden;
+const calm=()=>S.anim===false||document.hidden;
 /* the top flap lifts slowly before the number changes: p goes 0 → 1 over the lead time */
 const MAXA=78;
 function preview(k,next,p){
@@ -283,7 +285,7 @@ function buildDial(){
 let battery=null;
 function tick(){
   const d=new Date(),{h,ap}=hParts(d);
-  if(S.view==='flip'){
+  if(S.view==='flip'&&Date.now()>=demoUntil){
     // where the flaps will be one second from now (the transition takes that second to get there)
     const secNext=d.getSeconds()+d.getMilliseconds()/1000+1,toMin=60-secNext;
     const nd=new Date(d.getTime()+(toMin+1)*1000+300); // just past the next minute
@@ -351,13 +353,14 @@ $('#t-reset').addEventListener('click',()=>{T={left:S.timer*1000,total:S.timer*1
 $('#t-plus').addEventListener('click',()=>{T.left+=60000;T.total+=60000;if(T.run)T.end+=60000;drawTimer()});
 
 /* ---------- settings ---------- */
-const TG=['keep','h24','sec','date','float'];
+const TG=['keep','h24','sec','date','float','anim'];
 function openSet(){
   TG.forEach(k=>{const el=$('#o-'+k);if(el)el.checked=!!S[k]});
   $('#themes').innerHTML=THEMES.map(t=>'<button type="button" data-t="'+t.id+'" aria-pressed="'+(S.theme===t.id)+'"><span class="sw" style="background:'+t.card+';box-shadow:inset 0 0 0 4px '+t.bg+'"></span>'+t.n+'</button>').join('');
   $('#fonts').innerHTML=FONTS.map(f=>'<button type="button" data-f="'+f.id+'" aria-pressed="'+(S.font===f.id)+'" style="font-family:'+f.f.replace(/"/g,"'")+';font-size:18px">12:34 <span style="font-family:Noto Sans KR;font-size:13px">'+f.n+'</span></button>').join('');
   $$('#orient button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.o===S.orient)));
   chgUI();
+  $('#rm-note').textContent=matchMedia('(prefers-reduced-motion: reduce)').matches?'휴대폰이 ‘동작 줄이기’ 신호를 보내고 있지만, 이 앱은 위 설정을 따라요.':'';
   $('#o-dim').value=S.dim;$('#dimv').textContent=S.dim+'%';
   permUI();$('#set-back').hidden=false;wake();
 }
@@ -386,6 +389,15 @@ $('#chg-on').addEventListener('click',e=>{const b=e.target.closest('[data-c]');i
   S.auto=c!=='off';if(c!=='off')S.chargeView=c;save();chgUI();
   if(S.auto&&NA){try{const p=JSON.parse(NA.perms());if(!p.overlay)toast('다른 앱 사용 중에도 뜨게 하려면 아래 ‘다른 앱 위에 표시’를 허용하세요')}catch(x){}}});
 $('#chg-off').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;S.autoClose=b.dataset.c==='close';save();chgUI()});
+let demoUntil=0;
+function demo(){
+  closeSet();if(S.view!=='flip')show('flip');
+  const c=cards.m;if(!c||c.v===null)return;
+  const real=c.v,next=pad((+real+1)%60),t0=Date.now();demoUntil=t0+7000;
+  const step=()=>{const p=(Date.now()-t0+1000)/4000;if(p<1.25){preview('m',next,Math.min(1,p));setTimeout(step,1000)}else{setCard('m',next);setTimeout(()=>{demoUntil=0;tick()},1800)}};
+  step();toast('윗장이 서서히 들린 뒤 넘어가요');
+}
+$('#demo').addEventListener('click',()=>{if(S.anim===false){toast('넘김 애니메이션을 먼저 켜 주세요');return}demo()});
 const PERMS=[['overlay','다른 앱 위에 표시','앱 사용 중에도 충전 시 바로 시계를 띄우고, 떠 있는 시계를 보여 줘요'],['notif','알림','화면이 꺼져 있을 때 충전 시계를 띄워요'],['full','전체 화면 알림','잠금 화면 위에 시계를 띄워요'],['battery','배터리 최적화 제외','충전 감지가 멈추지 않아요']];
 function permUI(){
   $('#web-note').hidden=!!NA;$('#app-only').hidden=!NA;if(!NA)return;
