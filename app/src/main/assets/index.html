@@ -36,6 +36,8 @@ button{cursor:pointer}
 .lo{bottom:0;border-radius:0 0 calc(var(--h)*.07) calc(var(--h)*.07)}
 .lo span{top:-100%}
 .up span{top:0}
+.card.fill .half span{color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(to bottom,var(--ink) var(--fp,0%),var(--faint) var(--fp,0%))}
+.card.fill .half span.nx{background-image:linear-gradient(var(--faint),var(--faint))}
 .card::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(2px,calc(var(--h)*.012));margin-top:calc(var(--h)*-.006);background:var(--line);z-index:5}
 .fu{transform-origin:50% 100%;z-index:3;backface-visibility:hidden}
 .fl{transform-origin:50% 0;z-index:3;backface-visibility:hidden;transform:rotateX(90deg)}
@@ -184,6 +186,7 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
   <label class="tg"><span>24시간 표시</span><input type="checkbox" id="o-h24"></label>
   <label class="tg"><span>초 표시</span><input type="checkbox" id="o-sec"></label>
   <label class="tg"><span>날짜 표시</span><input type="checkbox" id="o-date"></label>
+  <label class="tg"><span>분 숫자 채움<small>분 숫자가 흐리게 시작해 60초 동안 위에서 아래로 진하게 차올라요</small></span><input type="checkbox" id="o-fill"></label>
   <label class="tg"><span>넘김 애니메이션<small>분은 10초 전, 시는 1분 전부터 윗장이 서서히 들리다 넘어가요</small></span><input type="checkbox" id="o-anim"></label>
   <button type="button" class="btn" id="demo">넘김 효과 미리 보기 (5초)</button>
   <p class="note" id="rm-note"></p>
@@ -240,7 +243,7 @@ const THEMES=[
   {id:'sky',n:'스카이',bg:'#DDF0FF',card:'#FFFFFF',card2:'#F2F9FF',ink:'#0B5CAD',sub:'#6A93BA',acc:'#0B5CAD',line:'#C4E2FA'}];
 const FONTS=[{id:'oswald',n:'오스왈드',f:'Oswald,"Noto Sans KR",sans-serif'},{id:'bebas',n:'베바스',f:'"Bebas Neue",Oswald,sans-serif'},{id:'mono',n:'모노',f:'"Roboto Mono",monospace'},{id:'inter',n:'인터',f:'Inter,"Noto Sans KR",sans-serif'}];
 const VIEWS=[['flip','플립'],['analog','아날로그'],['digital','디지털'],['pomo','뽀모도로'],['timer','타이머']];
-let S={view:'flip',h24:true,sec:false,date:true,theme:'black',font:'oswald',orient:'charge',dim:100,anim:true,auto:true,chargeView:'flip',autoClose:true,keep:true,float:false,pomoF:25,pomoB:5,timer:300};
+let S={view:'flip',h24:true,sec:false,date:true,theme:'black',font:'oswald',orient:'charge',dim:100,anim:true,fill:true,auto:true,chargeView:'flip',autoClose:true,keep:true,float:false,pomoF:25,pomoB:5,timer:300};
 let toastT=0,idleT=0;
 
 function save(){const j=JSON.stringify(S);if(NA){try{NA.save(j)}catch(e){}}try{localStorage.setItem(KEY,j)}catch(e){}}
@@ -252,6 +255,7 @@ function applyLook(){
   const t=THEMES.find(x=>x.id===S.theme)||THEMES[0],f=FONTS.find(x=>x.id===S.font)||FONTS[0],r=document.documentElement.style;
   for(const k of['bg','card','card2','ink','sub','acc','line'])r.setProperty('--'+k,t[k]);
   r.setProperty('--font',f.f);
+  {const hx=c=>{c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return[0,2,4].map(i=>parseInt(c.slice(i,i+2),16))};const a=hx(t.ink),b=hx(t.card);r.setProperty('--faint','rgb('+a.map((v,i)=>Math.round(v*.24+b[i]*.76)).join(',')+')')}
   $('#stage').style.opacity=S.dim/100;
   if(NA){try{NA.setOrientation(S.orient);NA.setBg(t.bg)}catch(e){}}
 }
@@ -266,7 +270,7 @@ function buildFlip(){
   keys.forEach(k=>cards[k]={el:$('#c-'+k),v:null});
 }
 function parts(c){return c.el.querySelectorAll('.half')}
-function resetFlaps(c){const[,,fu,fl]=parts(c);fu.style.transition=fu.style.transform=fu.style.filter='';fl.style.animationDelay='';fu.style.visibility=fl.style.visibility='hidden';fu.classList.remove('go');fl.classList.remove('go');c.pv=null}
+function resetFlaps(c){c.el.querySelectorAll('span.nx').forEach(x=>x.classList.remove('nx'));const[,,fu,fl]=parts(c);fu.style.transition=fu.style.transform=fu.style.filter='';fl.style.animationDelay='';fu.style.visibility=fl.style.visibility='hidden';fu.classList.remove('go');fl.classList.remove('go');c.pv=null}
 const calm=()=>S.anim===false||document.hidden;
 /* the top flap lifts slowly before the number changes: p goes 0 → 1 over the lead time */
 const MAXA=78;
@@ -274,7 +278,7 @@ const lightCard=()=>{const t=THEMES.find(x=>x.id===S.theme)||THEMES[0],h=t.card.
 function preview(k,next,p){
   const c=cards[k];if(!c||c.v===null||next===c.v||calm())return;
   const[up,lo,fu,fl]=parts(c);
-  if(c.pv!==next){clearTimeout(c.t);resetFlaps(c);c.pv=next;up.firstChild.textContent=next;lo.firstChild.textContent=c.v;fu.firstChild.textContent=c.v;fl.firstChild.textContent=next;fu.style.visibility='visible';fu.style.transition='none';fu.style.transform='rotateX(0deg)';void fu.offsetWidth}
+  if(c.pv!==next){clearTimeout(c.t);resetFlaps(c);c.pv=next;up.firstChild.textContent=next;lo.firstChild.textContent=c.v;fu.firstChild.textContent=c.v;fl.firstChild.textContent=next;up.firstChild.classList.add('nx');fl.firstChild.classList.add('nx');fu.style.visibility='visible';fu.style.transition='none';fu.style.transform='rotateX(0deg)';void fu.offsetWidth}
   fu.style.transition='transform 1s linear, filter 1s linear';
   fu.style.transform='rotateX('+(-MAXA*Math.min(1,p)).toFixed(2)+'deg)';
   fu.style.filter='brightness('+(1-(lightCard()?.1:.35)*Math.min(1,p)).toFixed(3)+')';
@@ -289,7 +293,7 @@ function setCard(k,v){
     c.t=setTimeout(()=>{lo.firstChild.textContent=v;resetFlaps(c)},560);return;
   }
   resetFlaps(c);
-  up.firstChild.textContent=v;lo.firstChild.textContent=old;fu.firstChild.textContent=old;fl.firstChild.textContent=v;
+  up.firstChild.textContent=v;lo.firstChild.textContent=old;fu.firstChild.textContent=old;fl.firstChild.textContent=v;up.firstChild.classList.add('nx');fl.firstChild.classList.add('nx');
   fu.style.visibility=fl.style.visibility='visible';
   void el.offsetWidth;fu.classList.add('go');fl.classList.add('go');
   c.t=setTimeout(()=>{lo.firstChild.textContent=v;resetFlaps(c)},640);
@@ -317,6 +321,7 @@ function tick(){
     const nd=new Date(d.getTime()+(toMin+1)*1000+300); // just past the next minute
     if(cards.m&&cards.m.v!==null){if(toMin<=10&&toMin>-1)preview('m',pad(nd.getMinutes()),1-Math.max(0,toMin)/10);}
     if(cards.h&&cards.h.v!==null&&d.getMinutes()===59){const nh=hParts(nd).h;if(nh!==cards.h.v)preview('h',nh,1-Math.max(0,toMin)/60)}
+    if(cards.m){const fe=S.fill!==false;cards.m.el.classList.toggle('fill',fe);if(fe)cards.m.el.style.setProperty('--fp',((d.getSeconds()+d.getMilliseconds()/1000)/60*100).toFixed(2)+'%')}
     setCard('h',h);setCard('m',pad(d.getMinutes()));if(S.sec)setCard('s',pad(d.getSeconds()));const a=$('#ampm');if(a)a.textContent=ap;$('#f-date').textContent=S.date?dateTxt(d):''}
   if(S.view==='analog'){const s=d.getSeconds()+d.getMilliseconds()/1000,m=d.getMinutes()+s/60,hh=(d.getHours()%12)+m/60;
     $('#hh').setAttribute('transform','rotate('+(hh*30)+' 100 100)');$('#mh').setAttribute('transform','rotate('+(m*6)+' 100 100)');$('#sh').setAttribute('transform','rotate('+(Math.floor(s)*6)+' 100 100)');$('#sh').style.display=S.sec?'':'none';$('#a-date').textContent=S.date?dateTxt(d):''}
@@ -383,7 +388,7 @@ $('#t-reset').addEventListener('click',()=>{T={left:S.timer*1000,total:S.timer*1
 $('#t-plus').addEventListener('click',()=>{T.left+=60000;T.total+=60000;if(T.run)T.end+=60000;drawTimer()});
 
 /* ---------- settings ---------- */
-const TG=['keep','h24','sec','date','float','anim'];
+const TG=['keep','h24','sec','date','float','anim','fill'];
 function openSet(){
   TG.forEach(k=>{const el=$('#o-'+k);if(el)el.checked=!!S[k]});
   $('#themes').innerHTML=THEMES.map(t=>{const c='background:'+t.card+';color:'+t.ink+';--l:'+t.line;return '<button type="button" class="th" data-t="'+t.id+'" aria-pressed="'+(S.theme===t.id)+'"><span class="pv" style="background:'+t.bg+'"><i style="'+c+'">12</i><i style="'+c+'">34</i></span><b>'+t.n+'</b></button>'}).join('');
@@ -401,7 +406,7 @@ $('[data-close]').addEventListener('click',closeSet);
 $('#set-back').addEventListener('click',e=>{if(e.target===e.currentTarget)closeSet()});
 TG.forEach(k=>{const el=$('#o-'+k);if(el)el.addEventListener('change',()=>{S[k]=el.checked;save();
   if(k==='sec'){buildFlip();tick()}
-  if(k==='h24'||k==='date')tick();
+  if(k==='h24'||k==='date'||k==='fill')tick();
   if(k==='float'&&NA){try{if(!NA.floating(S.float)){S.float=false;el.checked=false;save();toast('‘다른 앱 위에 표시’ 권한을 먼저 허용해 주세요')}}catch(e){}}
   if(k==='auto'&&S.auto&&NA){try{const p=JSON.parse(NA.perms());if(!p.overlay)toast('다른 앱 사용 중에도 뜨게 하려면 ‘다른 앱 위에 표시’를 허용하세요')}catch(e){}}
 })});
