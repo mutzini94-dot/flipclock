@@ -151,6 +151,13 @@ body.idle .gear{opacity:.35}
 .chips button{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #3a3a3c;background:#000;font-weight:700;display:flex;align-items:center;gap:8px}
 .chips button[aria-pressed=true]{border-color:var(--acc)}
 .sw{width:18px;height:18px;border-radius:5px;border:1px solid #555}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.th{border:2px solid #3a3a3c;border-radius:14px;padding:8px 6px 6px;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:44px}
+.th[aria-pressed=true]{border-color:#FF9F0A}
+.th .pv{width:100%;border-radius:8px;display:flex;gap:4px;justify-content:center;padding:8px 6px}
+.th .pv i{font:700 22px/30px Oswald,sans-serif;font-style:normal;width:34px;text-align:center;border-radius:5px;position:relative}
+.th .pv i::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--l)}
+.th b{font-size:13px;font-weight:700;color:#ECECEC}
 .seg.four{grid-template-columns:repeat(4,minmax(0,1fr))}.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .seg button{font-size:14px;padding:0 4px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #3a3a3c;border-radius:10px;overflow:hidden}
@@ -182,7 +189,8 @@ input[type=range]{width:100%;accent-color:var(--acc);min-height:44px}
   <p class="note" id="rm-note"></p>
 
   <div class="sh">테마</div>
-  <div class="chips" id="themes"></div>
+  <div class="tgrid" id="themes"></div>
+  <p class="note">시계 화면을 두 번 탭하면 다음 테마로 바로 바뀌어요.</p>
   <div class="sh">글꼴</div>
   <div class="chips" id="fonts"></div>
   <div class="sh">화면 방향</div>
@@ -210,10 +218,26 @@ const KEY='flipclock.v1';
 const THEMES=[
   {id:'black',n:'블랙',bg:'#000',card:'#1c1c1e',card2:'#161618',ink:'#ECECEC',sub:'#8e8e93',acc:'#FF9F0A',line:'#000'},
   {id:'white',n:'화이트',bg:'#E9E9EB',card:'#FFFFFF',card2:'#F4F4F6',ink:'#1C1C1E',sub:'#6E6E73',acc:'#0A84FF',line:'#D6D6DA'},
+  {id:'gray',n:'그레이',bg:'#1F1F1F',card:'#3A3A3C',card2:'#333335',ink:'#FFFFFF',sub:'#A1A1A6',acc:'#FFD60A',line:'#1F1F1F'},
+  {id:'cream',n:'크림',bg:'#F3EBDD',card:'#FFF9EE',card2:'#F8F0E2',ink:'#3A3226',sub:'#8C7F6A',acc:'#C8553D',line:'#E2D6C2'},
   {id:'wood',n:'우드',bg:'#2B1E16',card:'#F2E8D8',card2:'#E8DCC8',ink:'#3B2A1E',sub:'#C8B49A',acc:'#E9A15B',line:'#2B1E16'},
-  {id:'red',n:'레드',bg:'#0B0B0B',card:'#141414',card2:'#101010',ink:'#FF453A',sub:'#7A2A26',acc:'#FF453A',line:'#0B0B0B'},
+  {id:'mocha',n:'모카',bg:'#2B2320',card:'#3E322D',card2:'#372C28',ink:'#F2E6D9',sub:'#A8968A',acc:'#D9A066',line:'#2B2320'},
+  {id:'retro',n:'레트로',bg:'#3B2A20',card:'#1F1712',card2:'#1A130F',ink:'#F5C26B',sub:'#A07E52',acc:'#E07A2E',line:'#3B2A20'},
+  {id:'redcard',n:'레드 카드',bg:'#1A0000',card:'#C8102E',card2:'#B30E29',ink:'#FFFFFF',sub:'#E58A97',acc:'#FFFFFF',line:'#1A0000'},
+  {id:'red',n:'레드 글자',bg:'#0B0B0B',card:'#141414',card2:'#101010',ink:'#FF453A',sub:'#7A2A26',acc:'#FF453A',line:'#0B0B0B'},
+  {id:'amber',n:'앰버 (밤)',bg:'#000',card:'#0E0B06',card2:'#0B0905',ink:'#FFB000',sub:'#7A5600',acc:'#FFB000',line:'#000'},
+  {id:'orange',n:'오렌지',bg:'#1A0F05',card:'#FF7A1A',card2:'#F06D10',ink:'#FFFFFF',sub:'#C9733A',acc:'#FFFFFF',line:'#1A0F05'},
   {id:'mint',n:'민트',bg:'#0C1F1C',card:'#12302B',card2:'#0F2925',ink:'#7DF2D4',sub:'#4E8C80',acc:'#7DF2D4',line:'#0C1F1C'},
-  {id:'navy',n:'네이비',bg:'#0A1026',card:'#16204A',card2:'#121B3F',ink:'#F2F4FF',sub:'#7C86B8',acc:'#FFD60A',line:'#0A1026'}];
+  {id:'forest',n:'포레스트',bg:'#0F2418',card:'#1B3A27',card2:'#173322',ink:'#CDE8D3',sub:'#6E9A7B',acc:'#F2C14E',line:'#0F2418'},
+  {id:'matrix',n:'매트릭스',bg:'#000',card:'#001A0A',card2:'#001407',ink:'#00FF66',sub:'#0B7A3A',acc:'#00FF66',line:'#000'},
+  {id:'navy',n:'네이비',bg:'#0A1026',card:'#16204A',card2:'#121B3F',ink:'#F2F4FF',sub:'#7C86B8',acc:'#FFD60A',line:'#0A1026'},
+  {id:'slate',n:'슬레이트',bg:'#1E293B',card:'#334155',card2:'#2D3A4D',ink:'#F1F5F9',sub:'#94A3B8',acc:'#38BDF8',line:'#1E293B'},
+  {id:'ocean',n:'오션',bg:'#04293A',card:'#064663',card2:'#053D57',ink:'#ECB365',sub:'#5E8FA6',acc:'#ECB365',line:'#04293A'},
+  {id:'sunset',n:'선셋',bg:'#2D1B3D',card:'#4A2545',card2:'#42203E',ink:'#FFB38A',sub:'#A97A9A',acc:'#FF7B54',line:'#2D1B3D'},
+  {id:'neon',n:'네온',bg:'#0A0014',card:'#160029',card2:'#120022',ink:'#FF2BD6',sub:'#7A3D8C',acc:'#00F0FF',line:'#0A0014'},
+  {id:'pink',n:'핑크',bg:'#FFE4EC',card:'#FFFFFF',card2:'#FFF5F8',ink:'#E0457B',sub:'#C27A93',acc:'#E0457B',line:'#F5C9D6'},
+  {id:'lavender',n:'라벤더',bg:'#E9E4FF',card:'#FFFFFF',card2:'#F6F3FF',ink:'#5B4BC4',sub:'#8B80C9',acc:'#5B4BC4',line:'#D6CEFA'},
+  {id:'sky',n:'스카이',bg:'#DDF0FF',card:'#FFFFFF',card2:'#F2F9FF',ink:'#0B5CAD',sub:'#6A93BA',acc:'#0B5CAD',line:'#C4E2FA'}];
 const FONTS=[{id:'oswald',n:'오스왈드',f:'Oswald,"Noto Sans KR",sans-serif'},{id:'bebas',n:'베바스',f:'"Bebas Neue",Oswald,sans-serif'},{id:'mono',n:'모노',f:'"Roboto Mono",monospace'},{id:'inter',n:'인터',f:'Inter,"Noto Sans KR",sans-serif'}];
 const VIEWS=[['flip','플립'],['analog','아날로그'],['digital','디지털'],['pomo','뽀모도로'],['timer','타이머']];
 let S={view:'flip',h24:true,sec:false,date:true,theme:'black',font:'oswald',orient:'charge',dim:100,anim:true,auto:true,chargeView:'flip',autoClose:true,keep:true,float:false,pomoF:25,pomoB:5,timer:300};
@@ -246,13 +270,14 @@ function resetFlaps(c){const[,,fu,fl]=parts(c);fu.style.transition=fu.style.tran
 const calm=()=>S.anim===false||document.hidden;
 /* the top flap lifts slowly before the number changes: p goes 0 → 1 over the lead time */
 const MAXA=78;
+const lightCard=()=>{const t=THEMES.find(x=>x.id===S.theme)||THEMES[0],h=t.card.replace('#','');const n=h.length===3?h.split('').map(c=>c+c).join(''):h;const r=parseInt(n.slice(0,2),16),g=parseInt(n.slice(2,4),16),b=parseInt(n.slice(4,6),16);return .299*r+.587*g+.114*b>170};
 function preview(k,next,p){
   const c=cards[k];if(!c||c.v===null||next===c.v||calm())return;
   const[up,lo,fu,fl]=parts(c);
   if(c.pv!==next){clearTimeout(c.t);resetFlaps(c);c.pv=next;up.firstChild.textContent=next;lo.firstChild.textContent=c.v;fu.firstChild.textContent=c.v;fl.firstChild.textContent=next;fu.style.visibility='visible';fu.style.transition='none';fu.style.transform='rotateX(0deg)';void fu.offsetWidth}
   fu.style.transition='transform 1s linear, filter 1s linear';
   fu.style.transform='rotateX('+(-MAXA*Math.min(1,p)).toFixed(2)+'deg)';
-  fu.style.filter='brightness('+(1-.35*Math.min(1,p)).toFixed(3)+')';
+  fu.style.filter='brightness('+(1-(lightCard()?.1:.35)*Math.min(1,p)).toFixed(3)+')';
 }
 function setCard(k,v){
   const c=cards[k];if(!c||c.v===v)return;
@@ -318,6 +343,10 @@ addEventListener('touchend',e=>{if(!st)return;const dx=e.changedTouches[0].clien
   else if(dy<-80&&Math.abs(dy)>Math.abs(dx))openSet()},{passive:true});
 addEventListener('keydown',e=>{if($('#set-back').hidden){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const i=VIEWS.findIndex(x=>x[0]===S.view);show(VIEWS[(i+(e.key==='ArrowRight'?1:VIEWS.length-1))%VIEWS.length][0])}}else if(e.key==='Escape')closeSet()});
 
+/* double-tap the clock: next theme */
+let lastTap=0;
+$('#stage').addEventListener('click',e=>{if(e.target.closest('.ctl,.pre'))return;const now=Date.now();
+  if(now-lastTap<350){lastTap=0;const i=THEMES.findIndex(t=>t.id===S.theme);const t=THEMES[(i+1)%THEMES.length];S.theme=t.id;save();applyLook();buildDial();toast('테마: '+t.n+' ('+((i+1)%THEMES.length+1)+'/'+THEMES.length+')')}else lastTap=now});
 /* idle: hide controls after 4 s */
 function wake(){document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if($('#set-back').hidden)document.body.classList.add('idle')},4000)}
 ['pointerdown','keydown'].forEach(x=>addEventListener(x,wake,true));
@@ -357,7 +386,7 @@ $('#t-plus').addEventListener('click',()=>{T.left+=60000;T.total+=60000;if(T.run
 const TG=['keep','h24','sec','date','float','anim'];
 function openSet(){
   TG.forEach(k=>{const el=$('#o-'+k);if(el)el.checked=!!S[k]});
-  $('#themes').innerHTML=THEMES.map(t=>'<button type="button" data-t="'+t.id+'" aria-pressed="'+(S.theme===t.id)+'"><span class="sw" style="background:'+t.card+';box-shadow:inset 0 0 0 4px '+t.bg+'"></span>'+t.n+'</button>').join('');
+  $('#themes').innerHTML=THEMES.map(t=>{const c='background:'+t.card+';color:'+t.ink+';--l:'+t.line;return '<button type="button" class="th" data-t="'+t.id+'" aria-pressed="'+(S.theme===t.id)+'"><span class="pv" style="background:'+t.bg+'"><i style="'+c+'">12</i><i style="'+c+'">34</i></span><b>'+t.n+'</b></button>'}).join('');
   $('#fonts').innerHTML=FONTS.map(f=>'<button type="button" data-f="'+f.id+'" aria-pressed="'+(S.font===f.id)+'" style="font-family:'+f.f.replace(/"/g,"'")+';font-size:18px">12:34 <span style="font-family:Noto Sans KR;font-size:13px">'+f.n+'</span></button>').join('');
   $$('#orient button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.o===S.orient)));
   chgUI();
